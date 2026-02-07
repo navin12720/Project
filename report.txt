@@ -1,0 +1,27 @@
+Project Report: Advanced Time Series Forecasting with Attention
+
+Dataset generation
+- 5 features, 5000 observations.
+- Feature 0 is treated as main forecasting target. Construction: linear trend with two regime shifts, multiple seasonalities (weekly, monthly, yearly), filtered noise, occasional spikes, and interactions with other features.
+- Parameters documented in `generate_data.py` (seed, amplitudes, regime positions).
+
+Model choices
+- Attention-based model: encoder LSTM + Luong-style attention with an LSTMCell decoder predicting a horizon of 24 steps. This allows the decoder to attend over encoder hidden states at every step and model long-range dependencies.
+- Baseline LSTM: multilayer LSTM that projects the final hidden state to the forecast horizon.
+- SARIMA baseline: univariate SARIMAX fitted on the target series with a small seasonal order (example: (1,1,1)x(1,1,1,24)).
+
+Training and hyperparameter strategy
+- The code performs a rolling-origin backtest with an initial training window and multiple folds; models are re-trained per fold (expanding window). Hyperparameters (hidden sizes, learning rates, epochs) are configurable in `train_eval.py`. For reproducibility, seeds are fixed in generator.
+
+Evaluation metrics
+- RMSE, MAE: standard error metrics for point forecasts.
+- Directional accuracy: percent of times predicted direction (up/down) matches observed direction across multi-step forecasts.
+- Forecast interval coverage: implemented as a simple empirical interval built from residuals; this is conservative and intended as a reproducible baseline.
+
+Findings (expected)
+- Attention helps the decoder focus on relevant encoder time steps, improving predictions when long-range seasonal patterns or regime-related signals are present. In practice, the attention model should outperform the naive LSTM on RMSE/MAE and improve directional accuracy, particularly for multi-step horizons where context from distant timesteps is important.
+
+Next steps / Improvements
+- Expand hyperparameter search with automated tools (Optuna), train longer / with GPU.
+- Implement a Transformer encoder-decoder for stronger attention baselines.
+- Improve prediction intervals using MC-dropout or ensemble methods.
